@@ -85,6 +85,8 @@ function buildArea(id) {
   pot = area.features.includes('pot') ? createPot(scene, world) : null;
   fruits = area.features.includes('fruits') ? createFruitBushes(scene, world) : null;
   shrooms = createMushrooms(world);
+  const mySpot = save.secretSpots?.[area.id];
+  if (mySpot) shrooms.setSecret(mySpot.tree);
   insects = new InsectManager(scene, world);
   insects.onMorph = (bug, from, to) => {
     if (Math.hypot(bug.pos.x - player.position.x, bug.pos.z - player.position.z) < 14) hud.toast(`🦋 ${josa(from.name, '가', '이')} ${josa(to.name, '가', '이')} 됐어요!`);
@@ -439,6 +441,7 @@ function pickShroom(m) {
   save.mushrooms = save.mushrooms || {};
   const first = !(save.mushrooms[d.id] > 0);
   save.mushrooms[d.id] = (save.mushrooms[d.id] || 0) + (d.twin ? 2 : 1);
+  if (!m.fromTalk && m.tree != null) countSpot(m.tree);
   writeSave(save);
   const total = Object.values(save.mushrooms).reduce((a, b) => a + b, 0);
   if (first) hud.toast(`✨ 새로운 버섯! <b>${d.name}</b> <span style="color:${d.cap}">🍄</span>`);
@@ -448,6 +451,76 @@ function pickShroom(m) {
   hud.hideTarget();
   const f = animals.follower;
   if (f && !f.sulking) animals.say(f, f.data.cheer[Math.floor(Math.random() * f.data.cheer.length)], 2);
+}
+
+// ── 나만의 버섯 포인트 ──
+// 북유럽 사람들은 자기만의 버섯 포인트를 가족한테도 안 알려준대요
+const SPOT_PICKS = 3;
+const LANDMARKS = { signpost: '숲길 표지판', pond: '연못', meadow: '꽃밭', stumps: '그루터기', pot: '문장 냄비', grottaHill: '그로타 언덕', slothNook: '그럴스도 나무', yukaguriTree: '유카구리 나무', graesoField: '그래소 풀밭', marRun: '마르 달리기길', owlPerch: '오엉 횃대', quokkaNook: '쿼카 쉼터', meerkatMound: '미어캣 굴', snakeRock: '쉬뱀 바위' };
+function spotMemo(t) {
+  let best = null;
+  let bestD = Infinity;
+  for (const k in LANDMARKS) {
+    const z = world.zones[k];
+    if (!z) continue;
+    const d = Math.hypot(t.x - z.x, t.z - z.z);
+    if (d < bestD) {
+      bestD = d;
+      best = k;
+    }
+  }
+  const z = world.zones[best];
+  const ang = Math.atan2(t.x - z.x, -(t.z - z.z));
+  const dir = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
+  const size = t.canopy > 1.9 ? '큰 나무' : '작은 나무';
+  return `${LANDMARKS[best]}에서 ${dir}쪽으로 ${Math.max(2, Math.round(bestD))}걸음, ${size} 밑`;
+}
+function countSpot(i) {
+  const a = world.area.id;
+  save.shroomTrees[a] = save.shroomTrees[a] || {};
+  const n = (save.shroomTrees[a][i] = (save.shroomTrees[a][i] || 0) + 1);
+  if (save.secretSpots[a] || n < SPOT_PICKS) return;
+  const t = shrooms.trees[i];
+  save.secretSpots[a] = { tree: i, memo: spotMemo(t) };
+  shrooms.setSecret(i);
+  setTimeout(() => hud.toast(`🤫 여기는 이제 <b>나만의 버섯 포인트</b>예요. 아무한테도 말하지 마세요`), 900);
+}
+
+// 같이 다니는 친구가 포인트 근처에서 눈치채면 시치미 떼기
+const SPOT_REACT = {
+  grotta: '그ㄹㄹ로타! (뭔지 모르지만 일단 맞장구)',
+  anyong: '아니에요! 분명 뭐 있잖아요!',
+  grellsdo: '그럴 수도 있지~ (안 궁금함)',
+  graeso: '… 그래서?',
+  yukaguri: '누가? 언제? 어디서? 뭘? 어떻게? 왜?!',
+  mar: '힝… 나한테도 비밀이야?',
+  sunhama: '순순히 알려준다면… 유혈사태는 없을 것이다.',
+  oeong: '오오?! 뭔데 뭔데?!',
+  quokka: '(방긋) 비밀은 지켜줄게. 사진 한 장만…',
+  meerkat: '아니~~ 아무것도 아니라고요~~?',
+  shibaem: 'ㅇㅆ… 치사하네',
+  jinjjanya: '진짜냐? 진짜 아무것도 없냐?',
+};
+let spotHushAt = -99;
+function hushCheck() {
+  const t = shrooms?.secretPos;
+  const f = animals.follower;
+  if (!t || !f || f.sulking || dialogue.isOpen) return;
+  const now = performance.now() / 1000;
+  if (now - spotHushAt < 90) return;
+  if (Math.hypot(player.position.x - t.x, player.position.z - t.z) > 3.6) return;
+  spotHushAt = now;
+  animals.say(f, '어디 가? 거기 뭐 있어?', 2.2);
+  setTimeout(() => hud.toast('🌱 “아, 아무것도 아냐~” 🤫'), 1400);
+  setTimeout(() => {
+    if (animals.follower !== f) return;
+    const line = SPOT_REACT[f.data.id] || '…수상한데?';
+    animals.say(f, line.length > 16 ? line.slice(0, 15) + '…' : line, 3);
+    if (f.data.id === 'mar') {
+      f.sulking = true;
+      animals.onSulk?.(f);
+    }
+  }, 2800);
 }
 
 // 이야기를 나눈 자리에 버섯이 퐁 (버섯은 소문처럼 퍼지니까)
@@ -570,6 +643,7 @@ function loop(ts) {
   pot?.update(now, time.isDay);
   fruits?.update(dt, now);
   shrooms?.update(dt, now, player.position, time.t);
+  if (state === 'play') hushCheck();
   world.update(now);
   music.setNight(time.elevation < -0.12);
   if (activeFruit && !dialogue.isOpen) {
@@ -618,6 +692,27 @@ window.talkwoods = {
   eat: (id) => {
     const b = fruits?.bushes.find((x) => x.fruit.id === id);
     if (b) eatFruit(b);
+  },
+  mySpot: () => {
+    const ts = shrooms.trees;
+    let i = 0;
+    ts.forEach((t, k) => {
+      if (Math.hypot(t.x - player.position.x, t.z - player.position.z) < Math.hypot(ts[i].x - player.position.x, ts[i].z - player.position.z)) i = k;
+    });
+    for (let k = 0; k < SPOT_PICKS; k++) countSpot(i);
+    writeSave(save);
+  },
+  goSpot: () => {
+    const t = shrooms?.secretPos;
+    if (t) player.position.set(t.x + 2.2, 0, t.z + 0.4);
+    return { follower: animals.follower?.data.id, sulking: animals.follower?.sulking, spot: !!t };
+  },
+  follow: (id) => {
+    const a = animals.list?.find((x) => x.data.id === id);
+    if (!a) return;
+    animals.startFollow(a);
+    save.companion = id;
+    writeSave(save);
   },
   toShroom: (id) => {
     const m = shrooms?.list.find((x) => (!id || x.def.id === id) && x.root.visible);

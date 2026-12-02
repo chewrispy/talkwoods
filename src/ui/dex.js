@@ -129,12 +129,19 @@ export class Dex {
           <div class="dex-meta">${AREA_BY_ID[m.area].name}${m.poison ? ' · ☠ 독버섯' : ''}${when ? ' · ' + when : ''}</div>
         </div></div>`;
     }).join('');
+    const spots = Object.entries(this.save.secretSpots || {});
+    const spotHtml = spots.length
+      ? spots.map(([a, sp]) => `<div class="dex-card"><div class="dex-mark" style="--c:#8a6a4a">🤫</div><div class="dex-body">
+          <div class="dex-name">나만의 버섯 포인트 <span class="dex-n">${AREA_BY_ID[a].name}</span></div>
+          <div class="dex-desc">${sp.memo}</div>
+          <div class="dex-meta">아무한테도 말하지 않기. 여기선 버섯이 더 자주 돋아나요.</div></div></div>`).join('')
+      : '<div class="dex-card unknown"><div class="dex-body"><div class="dex-desc">🤫 같은 나무 밑에서 버섯을 여러 번 따면, 그곳이 나만의 버섯 포인트가 돼요.</div></div></div>';
 
     this.list.innerHTML = `
       <div class="dex-section">나의 새싹</div>${sprout}
       <div class="dex-section">곤충 도감</div>${bugs}
       <div class="dex-section">숲 친구들</div>${friends}
-      <div class="dex-section">버섯 바구니 · ${shroomFound} / ${MUSHROOMS.length}종</div>${shroomHtml}
+      <div class="dex-section">버섯 바구니 · ${shroomFound} / ${MUSHROOMS.length}종</div>${spotHtml}${shroomHtml}
       <div class="dex-section">문장 요리책 · ${known.length}</div>${recipeHtml}
       <div class="dex-section">말투 열매 · 버섯</div>${FRUITS.map((f) => `<div class="dex-card"><div class="dex-mark" style="--c:${f.color}">${f.icon}</div><div class="dex-body">
           <div class="dex-name">${f.name} <span class="dex-n">${f.affects}</span></div>

@@ -140,15 +140,24 @@ export function createMushrooms(world) {
       const a = rnd(0, Math.PI * 2);
       return { x: z.x + Math.cos(a) * (z.r + 0.6), z: z.z + Math.sin(a) * (z.r + 0.6) };
     }
-    const t = trees[Math.floor(Math.random() * trees.length)];
-    if (!t) return { x: rnd(-8, 8), z: rnd(-8, 8) };
-    const a = rnd(0, Math.PI * 2);
-    const d = t.r + rnd(0.6, 1.2);
-    return { x: t.x + Math.cos(a) * d, z: t.z + Math.sin(a) * d };
+    const i = Math.floor(Math.random() * trees.length);
+    return atTree(i);
   }
 
+  function atTree(i) {
+    const t = trees[i];
+    if (!t) return { x: rnd(-8, 8), z: rnd(-8, 8), tree: null };
+    const a = rnd(0, Math.PI * 2);
+    const d = t.r + rnd(0.6, 1.2);
+    return { x: t.x + Math.cos(a) * d, z: t.z + Math.sin(a) * d, tree: i };
+  }
+
+  // 나만의 버섯 포인트 (아무한테도 안 알려주는 나무)
+  let secretIdx = null;
+
   function place(m, at) {
-    const p = at || spotFor(m.def);
+    const p = at || (m.secret ? atTree(secretIdx) : spotFor(m.def));
+    m.tree = p.tree ?? null;
     m.root.position.set(p.x, world.heightAt(p.x, p.z) - 0.02, p.z);
     m.root.rotation.y = rnd(0, Math.PI * 2);
   }
@@ -170,6 +179,24 @@ export function createMushrooms(world) {
     list,
     get kinds() {
       return defs;
+    },
+    trees,
+    get secretPos() {
+      return secretIdx == null ? null : trees[secretIdx] || null;
+    },
+    // 내 포인트에는 버섯이 더 자주, 두 송이씩 더 돋아나요
+    setSecret(i) {
+      if (secretIdx != null || !trees[i]) return;
+      secretIdx = i;
+      const def = defs.find((d) => d.where === 'tree' && d.time !== 'morning');
+      if (!def) return;
+      for (let k = 0; k < 2; k++) {
+        const s = makeShroom(def);
+        world.root.add(s.root);
+        const m = { def, ...s, pos: s.root.position, state: 'grow', k: 0, regrow: 0, fromTalk: false, secret: true, ph: Math.random() * 10, hide: 0 };
+        place(m);
+        list.push(m);
+      }
     },
     // 친구와 이야기를 나눈 자리에 퐁
     sproutNear(x, z) {
@@ -208,7 +235,7 @@ export function createMushrooms(world) {
             } else {
               m.state = 'gone';
               m.root.visible = false;
-              m.regrow = rnd(...MUSHROOM_REGROW);
+              m.regrow = m.secret ? rnd(18, 32) : rnd(...MUSHROOM_REGROW);
             }
           }
           continue;
