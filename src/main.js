@@ -21,6 +21,8 @@ import { createPot } from './world/pot.js';
 import { Kitchen } from './ui/kitchen.js';
 import { josa } from './util/josa.js';
 import { createFruitBushes } from './world/fruits.js';
+import { createMushrooms } from './world/mushrooms.js';
+import { MUSHROOMS, MUSHROOM_BY_ID } from './data/mushrooms.js';
 import { FRUIT_SECONDS, MY_LINES, TIME_TONE_CHANCE, NEMO_REACT, DONGGEUL_REACT, SEMO_TWISTS, SUNSET_TAG, DAWN_TAG } from './data/tones.js';
 import { levelFor, traitsFor, growthKey } from './data/growth.js';
 import { loadSave, writeSave } from './storage.js';
@@ -64,6 +66,7 @@ let insects = null;
 let animals = null;
 let pot = null;
 let fruits = null;
+let shrooms = null;
 let signpost = null;
 let trees = [];
 let player = null;
@@ -81,6 +84,7 @@ function buildArea(id) {
   signpost = createSignpost(world);
   pot = area.features.includes('pot') ? createPot(scene, world) : null;
   fruits = area.features.includes('fruits') ? createFruitBushes(scene, world) : null;
+  shrooms = createMushrooms(world);
   insects = new InsectManager(scene, world);
   insects.onMorph = (bug, from, to) => {
     if (Math.hypot(bug.pos.x - player.position.x, bug.pos.z - player.position.z) < 14) hud.toast(`🦋 ${josa(from.name, '가', '이')} ${josa(to.name, '가', '이')} 됐어요!`);
@@ -175,6 +179,7 @@ const dialogue = new Dialogue(uiRoot, {
     if (a) {
       a.talking = false;
       a.talkLevel = 0;
+      talkSprout(a);
     }
     if (state === 'play') controls.enabled = true;
   },
@@ -221,6 +226,8 @@ function currentTarget() {
   if (signD < 2.8) return { kind: 'sign', id: 'sign', html: '보기 · 숲길 표지판' };
   const bush = fruits?.findNear(player.position);
   if (bush) return { kind: 'fruit', ref: bush, id: 'f:' + bush.fruit.id, html: `먹기 · ${bush.fruit.name} <b style="color:${bush.fruit.color}">${bush.fruit.icon}</b>` };
+  const sh = shrooms?.findNear(player.position);
+  if (sh) return { kind: 'shroom', ref: sh, id: 'm:' + sh.root.id, html: `따기 · ${sh.def.name} <b style="color:${sh.def.cap}">🍄</b>` };
   const potD = pot ? Math.hypot(pot.position.x - player.position.x, pot.position.z - player.position.z) - pot.radius : Infinity;
   if (potD < 3.0) return { kind: 'pot', id: 'pot', html: '요리하기 · 문장 냄비' };
   const bug = insects.findCatchable(player.position);
@@ -254,6 +261,7 @@ function interact() {
   else if (t.kind === 'pot') openKitchen();
   else if (t.kind === 'fruit') eatFruit(t.ref);
   else if (t.kind === 'sign') openTravel();
+  else if (t.kind === 'shroom') pickShroom(t.ref);
   else tryCatch(t.ref);
 }
 
@@ -424,6 +432,36 @@ function eatFruit(b) {
   hud.toast(`<span style="color:${b.fruit.color}">${b.fruit.icon}</span> <b>${josa(b.fruit.name, '를', '을')}</b> 먹었어요! ${josa(b.fruit.affects, '가', '이')} 바뀌어요`);
 }
 
+// ── 버섯 따기 ──
+function pickShroom(m) {
+  const d = m.def;
+  shrooms.pick(m);
+  save.mushrooms = save.mushrooms || {};
+  const first = !(save.mushrooms[d.id] > 0);
+  save.mushrooms[d.id] = (save.mushrooms[d.id] || 0) + (d.twin ? 2 : 1);
+  writeSave(save);
+  const total = Object.values(save.mushrooms).reduce((a, b) => a + b, 0);
+  if (first) hud.toast(`✨ 새로운 버섯! <b>${d.name}</b> <span style="color:${d.cap}">🍄</span>`);
+  else if (d.poison) hud.toast(`뽁! <b>${d.name}</b> ☠ 독버섯이라 바구니에 조심조심 · 🧺 ${total}`);
+  else hud.toast(`뽁! <b>${d.name}</b>${d.twin ? ' 두 송이' : ''} · 🧺 ${total}`);
+  hud.pulseDex();
+  hud.hideTarget();
+  const f = animals.follower;
+  if (f && !f.sulking) animals.say(f, f.data.cheer[Math.floor(Math.random() * f.data.cheer.length)], 2);
+}
+
+// 이야기를 나눈 자리에 버섯이 퐁 (버섯은 소문처럼 퍼지니까)
+let lastSproutToast = -99;
+function talkSprout(a) {
+  if (Math.random() > 0.7) return;
+  const m = shrooms?.sproutNear(a.pos.x, a.pos.z);
+  const now = performance.now() / 1000;
+  if (m && now - lastSproutToast > 60) {
+    lastSproutToast = now;
+    setTimeout(() => hud.toast(`🍄 이야기를 나눈 자리에 <b>${josa(m.def.name, '가', '이')}</b> 퐁 돋아났어요`), 700);
+  }
+}
+
 function checkGrowth() {
   const key = growthKey(save);
   if (key === lastGrowth) return;
@@ -531,6 +569,7 @@ function loop(ts) {
   const now = performance.now() / 1000;
   pot?.update(now, time.isDay);
   fruits?.update(dt, now);
+  shrooms?.update(dt, now, player.position, time.t);
   world.update(now);
   music.setNight(time.elevation < -0.12);
   if (activeFruit && !dialogue.isOpen) {
@@ -579,6 +618,24 @@ window.talkwoods = {
   eat: (id) => {
     const b = fruits?.bushes.find((x) => x.fruit.id === id);
     if (b) eatFruit(b);
+  },
+  toShroom: (id) => {
+    const m = shrooms?.list.find((x) => (!id || x.def.id === id) && x.root.visible);
+    if (!m) return;
+    // 나무 반대쪽에 서서 버섯을 바라보기
+    const t = trees.reduce((best, c) => (Math.hypot(c.x - m.pos.x, c.z - m.pos.z) < Math.hypot(best.x - m.pos.x, best.z - m.pos.z) ? c : best), trees[0]);
+    let dx = m.pos.x - t.x, dz = m.pos.z - t.z;
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l;
+    dz /= l;
+    player.position.set(m.pos.x + dx * 1.6 - dz * 1.1, 0, m.pos.z + dz * 1.6 + dx * 1.1);
+    controls.yaw = Math.atan2(dx, dz) + 0.5;
+    controls.pitch = 0.55;
+  },
+  shroom: (id, n = 1) => {
+    save.mushrooms = save.mushrooms || {};
+    save.mushrooms[id] = (save.mushrooms[id] || 0) + n;
+    writeSave(save);
   },
   zoom: (d) => {
     controls.distance = d;

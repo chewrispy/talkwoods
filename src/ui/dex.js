@@ -4,6 +4,7 @@ import { RECIPES, recipeFor } from '../data/recipes.js';
 import { josa } from '../util/josa.js';
 import { FRUITS } from '../data/tones.js';
 import { AREA_BY_ID } from '../data/areas.js';
+import { MUSHROOMS } from '../data/mushrooms.js';
 import { levelFor, traitsFor, totalCaught, nextLevelAt, MAX_LEVEL, MARK_TRAITS, MARK_TRAIT_COUNT } from '../data/growth.js';
 
 export class Dex {
@@ -115,10 +116,25 @@ export class Dex {
       ? cards.join('') + hints.join('')
       : '<div class="dex-card unknown"><div class="dex-body"><div class="dex-desc">출발 지점 근처 문장 냄비에서 단어와 문장부호를 끓여보세요.</div></div></div>';
 
+    // 버섯 바구니
+    const basket = this.save.mushrooms || {};
+    const shroomFound = MUSHROOMS.filter((m) => basket[m.id] > 0).length;
+    const shroomHtml = MUSHROOMS.map((m) => {
+      const n = basket[m.id] || 0;
+      if (!n) return `<div class="dex-card unknown"><div class="dex-mark">?</div><div class="dex-body"><div class="dex-name">???</div><div class="dex-desc">${m.hint}</div></div></div>`;
+      const when = m.time === 'morning' ? '🌅 아침에만' : m.talk ? '💬 이야기한 자리에도' : '';
+      return `<div class="dex-card"><div class="dex-mark" style="--c:${m.cap}">🍄</div><div class="dex-body">
+          <div class="dex-name">${m.name} <span class="dex-n">× ${n}</span></div>
+          <div class="dex-desc">${m.desc}</div>
+          <div class="dex-meta">${AREA_BY_ID[m.area].name}${m.poison ? ' · ☠ 독버섯' : ''}${when ? ' · ' + when : ''}</div>
+        </div></div>`;
+    }).join('');
+
     this.list.innerHTML = `
       <div class="dex-section">나의 새싹</div>${sprout}
       <div class="dex-section">곤충 도감</div>${bugs}
       <div class="dex-section">숲 친구들</div>${friends}
+      <div class="dex-section">버섯 바구니 · ${shroomFound} / ${MUSHROOMS.length}종</div>${shroomHtml}
       <div class="dex-section">문장 요리책 · ${known.length}</div>${recipeHtml}
       <div class="dex-section">말투 열매 · 버섯</div>${FRUITS.map((f) => `<div class="dex-card"><div class="dex-mark" style="--c:${f.color}">${f.icon}</div><div class="dex-body">
           <div class="dex-name">${f.name} <span class="dex-n">${f.affects}</span></div>

@@ -19,12 +19,13 @@ export function loadSave() {
         companion: data.companion || null,
         area: data.area || 'catchup',
         secrets: data.secrets || {},
+        mushrooms: data.mushrooms || {},
       };
     }
   } catch (e) {
     /* 저장소를 쓸 수 없는 환경이면 새로 시작 */
   }
-  return { caught: {}, firstCaughtAt: {}, inventory: {}, hearts: {}, met: {}, words: [], sentences: {}, recipes: {}, companion: null, area: 'catchup', secrets: {} };
+  return { caught: {}, firstCaughtAt: {}, inventory: {}, hearts: {}, met: {}, words: [], sentences: {}, recipes: {}, companion: null, area: 'catchup', secrets: {}, mushrooms: {} };
 }
 
 export function writeSave(save) {
