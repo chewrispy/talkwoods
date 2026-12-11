@@ -705,6 +705,42 @@ body {
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
+/* ── 미니맵 ── */
+.hud-minimap {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 104px);
+  right: 14px;
+  width: 148px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1s 0.6s ease;
+}
+.hud-minimap.on {
+  opacity: 1;
+}
+.hud-minimap-canvas {
+  display: block;
+  width: 148px;
+  height: 148px;
+  border-radius: 16px;
+  border: 1px solid rgba(181, 143, 69, 0.6);
+  background: rgba(247, 238, 219, 0.88);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.hud-minimap-name {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #fff6e3;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+@media (max-width: 600px) {
+  .hud-minimap,
+  .hud-minimap-canvas {
+    width: 118px;
+    height: 118px;
+  }
+}
 .hud-banner {
   position: absolute;
   top: 26%;

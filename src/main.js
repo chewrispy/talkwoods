@@ -11,6 +11,7 @@ import { Controls } from './player/controls.js';
 import { InsectManager } from './insects/insectManager.js';
 import { TitleScreen } from './ui/title.js';
 import { Hud } from './ui/hud.js';
+import { Minimap } from './ui/minimap.js';
 import { Dex } from './ui/dex.js';
 import { Dialogue } from './ui/dialogue.js';
 import { AnimalManager } from './animals/animalManager.js';
@@ -67,6 +68,7 @@ const music = new Music();
 
 // ── 숲 불러오기 ──
 let world = null;
+let minimap = null;
 let insects = null;
 let animals = null;
 let pot = null;
@@ -108,6 +110,7 @@ function buildArea(id) {
   animals.onSulk = (a) => hud.toast(`💢 <b>${josa(a.data.name, '가', '이')}</b> 삐졌어요! 가서 우쭈쭈 해주세요`);
   trees = world.colliders.filter((c) => c.tree);
   save.area = area.id;
+  minimap?.setArea(area);
   writeSave(save);
   return area;
 }
@@ -128,6 +131,8 @@ const hud = new Hud(uiRoot, {
   onMusic: () => music.toggle(),
   musicOn: !music.muted,
 });
+minimap = new Minimap(uiRoot);
+minimap.setArea(world.area);
 const dex = new Dex(uiRoot, save, {
   onOpen: () => {
     controls.enabled = false;
@@ -208,6 +213,7 @@ new TitleScreen(uiRoot, () => {
   controls.yaw = Math.PI * 0.15;
   music.start();
   hud.show();
+  minimap.show();
   const area = AREA_BY_ID[save.area] || AREA_BY_ID.catchup;
   setTimeout(() => hud.banner(area.name, area.en), 1200);
 });
@@ -656,6 +662,7 @@ function loop(ts) {
   if (state === 'play') {
     player.update(dt, controls.getMove(), controls.yaw);
     hud.setTime(time.label);
+    minimap?.update(player.position, animals?.list);
     if (!dialogue.isOpen && !kitchen.isOpen && !travel.isOpen) hud.setTarget(currentTarget());
   }
   const f = animals.follower;
