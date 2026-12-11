@@ -27,6 +27,11 @@ import { FRUIT_SECONDS, MY_LINES, TIME_TONE_CHANCE, NEMO_REACT, DONGGEUL_REACT, 
 import { levelFor, traitsFor, growthKey } from './data/growth.js';
 import { loadSave, writeSave } from './storage.js';
 
+// ── 광물의 숲 포털 주소 ──
+// TODO: 광물의 숲(미네랄 우즈) 게임의 배포 URL이 정해지면 여기에 넣어주세요.
+// 비어 있는 동안에는 대화창에 "광물의 숲으로 가기" 버튼이 나오지 않아요.
+const MINERAL_WOODS_URL = '';
+
 const canvas = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
 
@@ -177,6 +182,16 @@ const dialogue = new Dialogue(uiRoot, {
     animals.say(a, '히힝!', 2);
     dialogue.render(line);
   },
+  onPortal: (a) => {
+    if (!MINERAL_WOODS_URL) {
+      hud.toast('광물의 숲 주소가 아직 정해지지 않았어요');
+      return;
+    }
+    save.unlockedMineral = true;
+    writeSave(save);
+    window.open(MINERAL_WOODS_URL, '_blank', 'noopener');
+  },
+  portalUrl: MINERAL_WOODS_URL,
   onClose: (a) => {
     if (a) {
       a.talking = false;
@@ -371,7 +386,15 @@ function talkTo(a) {
   const turn = myTurn();
   const base = d.mirror ? mirrorLine(turn.me) : d.lines[a.talkLevel];
   const reply = replyTo(a, base, turn.kind);
-  const { heard, extra } = show(a, reply, turn, ['nemo', 'donggeul'].includes(turn.kind) ? null : base);
+  let { heard, extra } = show(a, reply, turn, ['nemo', 'donggeul'].includes(turn.kind) ? null : base);
+  // 떠돌이 드워프 말싸움: 3번째 라운드(마지막 대사)에 도달하면 승리 → 광물의 숲 포털 해제
+  if (d.id === 'dwarf' && d.argument && a.talkLevel >= d.argument.rounds - 1 && !save.unlockedMineral) {
+    save.unlockedMineral = true;
+    writeSave(save);
+    heard = d.argument.winLine;
+    animals.say(a, short(heard), 3);
+    hud.toast('⛏ 말싸움 승리! 광물의 숲으로 갈 수 있게 되었어요!');
+  }
   dialogue.render(heard, extra);
 }
 

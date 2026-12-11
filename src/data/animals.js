@@ -319,6 +319,44 @@ export const ANIMALS = [
     trait: 'fin',
     traitName: '지느러미 잎',
   },
+  // ── 싸움의 숲 · 떠돌이 드워프 (광물의 숲 입구) ──
+  // 이름은 아직 정해지지 않았어요. 보미가 새 이름을 정할 예정.
+  {
+    id: 'dwarf',
+    secret: { word: '광물', line: '(소곤) 사실… 땅 밑에 반짝이는 게 얼마나 많은지 아무도 몰라.' },
+    type: '도발',
+    area: 'fight',
+    name: '떠돌이 드워프',
+    kind: '지하세계 안내 드워프',
+    spot: 'dwarfDen',
+    model: 'dwarf',
+    color: '#8a6a4a',
+    lines: [
+      '흥, 지상에서 온 녀석이 여긴 웬일이야? 말로 나를 이길 수 있겠어?',
+      '그게 논리라고? 땅굴 파는 소리보다 더 허술하구만!',
+      '으윽… 말은 네가 이겼어. 인정하지.',
+    ],
+    escalate: true,
+    // 말싸움: 3번 연달아 말 걸어 마지막 대사에 도달하면 승리
+    argument: {
+      rounds: 3,
+      winLine: '말싸움에서 이겼어! …좋아, 약속은 약속. 지하세계로 데려가 주마. 곡괭이는 내가 챙겨줄게.',
+      loseLine: '아직 멀었어. 말은 땅 파는 것보다 어려우니까.',
+    },
+    likes: 'bee',
+    word: '광물',
+    favorite: '광물!',
+    reactions: {
+      like: '벌이다! …이걸로 광물 캐는 데 쓸 기름을 짜지. 고마워.',
+      other: '이건 내가 원한 게 아니야. …그래도 받아두지.',
+      fav: '광물!!! …너, 눈썰미가 있구나. 땅 밑을 아는 녀석이야.',
+    },
+    friendLine: '좋아, 이제 친구야. 땅 밑 지하세계로 가고 싶으면 언제든 말해. 내가 손잡고 데려가 줄게.',
+    cheer: ['땅 밑은 내가 안내하지!', '곡괭이 소리가 들리나?', '광물이 반짝이는 소리야.'],
+    desc: '싸움의 숲을 떠도는 드워프. 말싸움에서 이기거나 친해지면 지하세계로 데려가 준다.',
+    trait: 'lantern',
+    traitName: '랜턴 잎',
+  },
 ];
 
 export const ANIMAL_BY_ID = Object.fromEntries(ANIMALS.map((a) => [a.id, a]));

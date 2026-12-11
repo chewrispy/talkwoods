@@ -798,7 +798,124 @@ function piranhas(a) {
   };
 }
 
-const MODELS = { bigBird, smallBird, sloth, woodpecker, buffalo, horse, hippo, owl, quokka, meerkat, snake, piranhas };
+// ── 떠돌이 드워프: 후드 망토·땋은 수염·곡괭이·랜턴의 판타지 드워프 ──
+// (공사장 요소 없음: 안전모·형광 조끼 금지)
+function dwarf(a) {
+  const g = new THREE.Group();
+  const cloakMat = std('#5d4a33', { roughness: 0.95 });
+  const skinMat = std('#e8b98a');
+  const beardMat = std('#8a6a4a', { roughness: 1 });
+  const ironMat = std('#7d838a', { roughness: 0.4, metalness: 0.5 });
+  const woodMat = std('#6b4b32', { roughness: 1 });
+
+  // 땅딸막한 몸 + 후드 망토
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.45, 6, 12), cloakMat);
+  body.position.y = 0.62;
+  body.castShadow = true;
+  g.add(body);
+  const cloak = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.62, 0.85, 10, 1, true), cloakMat);
+  cloak.position.y = 0.48;
+  cloak.castShadow = true;
+  g.add(cloak);
+  // 벨트
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 16), std('#3a2c1e'));
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = 0.55;
+  g.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.03), std('#d9a441', { metalness: 0.6, roughness: 0.4 }));
+  buckle.position.set(0, 0.55, 0.44);
+  g.add(buckle);
+  for (const s of [-1, 1]) {
+    const boot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), std('#3a2c1e'));
+    boot.scale.set(1, 0.55, 1.5);
+    boot.position.set(0.18 * s, 0.06, 0.08);
+    boot.castShadow = true;
+    g.add(boot);
+  }
+  // 머리: 후드 + 얼굴
+  const head = new THREE.Group();
+  head.position.y = 1.28;
+  g.add(head);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), skinMat);
+  face.castShadow = true;
+  head.add(face);
+  const hood = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 10, 1, true), cloakMat);
+  hood.position.y = 0.18;
+  head.add(hood);
+  const hoodTip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.25, 8), cloakMat);
+  hoodTip.position.set(0, 0.52, -0.08);
+  hoodTip.rotation.x = -0.5;
+  head.add(hoodTip);
+  addEyes(head, 0.05, 0.22, 0.1, 0.04);
+  // 코
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), skinMat);
+  nose.position.set(0, -0.02, 0.26);
+  head.add(nose);
+  // 땋은 수염: 세 갈래로 땋은 듯한 구슬 줄기
+  for (const s of [-1, 0, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.075 - i * 0.01, 8, 6), beardMat);
+      knot.position.set(s * 0.09 + (i % 2 ? 0.015 : -0.015), -0.18 - i * 0.13, 0.2);
+      head.add(knot);
+    }
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.015, 6, 10), std('#d9a441', { metalness: 0.5, roughness: 0.5 }));
+    tie.position.set(s * 0.09, -0.58, 0.2);
+    tie.rotation.x = Math.PI / 2;
+    head.add(tie);
+  }
+  // 등 뒤 곡괭이
+  const pick = new THREE.Group();
+  pick.position.set(0.1, 0.95, -0.42);
+  pick.rotation.z = -0.5;
+  pick.rotation.x = 0.25;
+  g.add(pick);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 6), woodMat);
+  pick.add(handle);
+  for (const s of [-1, 1]) {
+    const headPick = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 6), ironMat);
+    headPick.rotation.z = s * Math.PI * 0.55;
+    headPick.position.set(0.16 * s, 0.42, 0);
+    pick.add(headPick);
+  }
+  // 손에 든 랜턴
+  const arm = new THREE.Group();
+  arm.position.set(0.48, 0.95, 0.1);
+  g.add(arm);
+  const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 4, 8), cloakMat);
+  armMesh.position.y = -0.2;
+  armMesh.rotation.z = 0.35;
+  arm.add(armMesh);
+  const lantern = new THREE.Group();
+  lantern.position.set(0.1, -0.45, 0.1);
+  arm.add(lantern);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.2, 8), ironMat);
+  lantern.add(cage);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd76a' }));
+  lantern.add(glow);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.08, 8), ironMat);
+  cap.position.y = 0.14;
+  lantern.add(cap);
+  const lampLight = new THREE.PointLight('#ffca66', 1.2, 4);
+  lampLight.position.y = 0.05;
+  lantern.add(lampLight);
+  return {
+    group: g,
+    facer: g,
+    character: g,
+    bubbleY: 2.2,
+    followBubbleY: 1.7,
+    radius: 0.8,
+    idle(t, talking) {
+      const k = talking ? 2 : 1;
+      g.position.y = Math.abs(Math.sin(t * 2 * k)) * 0.02;
+      head.rotation.z = Math.sin(t * (talking ? 3 : 0.8)) * 0.08;
+      lantern.rotation.z = Math.sin(t * 1.4) * 0.25;
+      lampLight.intensity = 1.1 + Math.sin(t * 3.2) * 0.25;
+    },
+  };
+}
+
+const MODELS = { bigBird, smallBird, sloth, woodpecker, buffalo, horse, hippo, owl, quokka, meerkat, snake, piranhas, dwarf };
 
 function makeBubbleTexture(text) {
   const c = document.createElement('canvas');

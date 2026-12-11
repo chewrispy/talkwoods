@@ -117,6 +117,8 @@ export const AREAS = [
       stumps: { x: -11, z: -14, r: 6 },
       meerkatMound: { x: 7, z: 11, r: 2.4 },
       snakeRock: { x: -19, z: -1, r: 2.6 },
+      // 떠돌이 드워프가 사는 자리 (광물의 숲 입구)
+      dwarfDen: { x: 18, z: 14, r: 2.6 },
     },
     features: [],
     insects: [

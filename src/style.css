@@ -563,6 +563,11 @@ body {
   background: #ffe1ea;
   border-color: #e2a0b3;
 }
+.dlg-actions .portal {
+  background: linear-gradient(180deg, #ffe9a8, #e8b34a);
+  border-color: #a97c1e;
+  font-weight: 700;
+}
 .kit-x {
   background: none;
   border: none;

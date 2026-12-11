@@ -22,12 +22,14 @@ export function loadSave() {
         mushrooms: data.mushrooms || {},
         shroomTrees: data.shroomTrees || {},
         secretSpots: data.secretSpots || {},
+        // 광물의 숲 포털 해제 여부 (떠돌이 드워프와 친해지거나 말싸움에서 이기면 true)
+        unlockedMineral: data.unlockedMineral || false,
       };
     }
   } catch (e) {
     /* 저장소를 쓸 수 없는 환경이면 새로 시작 */
   }
-  return { caught: {}, firstCaughtAt: {}, inventory: {}, hearts: {}, met: {}, words: [], sentences: {}, recipes: {}, companion: null, area: 'catchup', secrets: {}, mushrooms: {}, shroomTrees: {}, secretSpots: {} };
+  return { caught: {}, firstCaughtAt: {}, inventory: {}, hearts: {}, met: {}, words: [], sentences: {}, recipes: {}, companion: null, area: 'catchup', secrets: {}, mushrooms: {}, shroomTrees: {}, secretSpots: {}, unlockedMineral: false };
 }
 
 export function writeSave(save) {

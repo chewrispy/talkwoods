@@ -3,9 +3,11 @@ import { HEARTS_TO_FRIEND } from '../data/animals.js';
 
 // 동물 친구와 대화하는 창
 export class Dialogue {
-  constructor(root, { save, onGift, onGiftSentence, onTalk, onFollow, onStay, onPat, onClose }) {
+  constructor(root, { save, onGift, onGiftSentence, onTalk, onFollow, onStay, onPat, onClose, onPortal, portalUrl }) {
     this.save = save;
-    this.handlers = { onGift, onGiftSentence, onTalk, onFollow, onStay, onPat, onClose };
+    this.handlers = { onGift, onGiftSentence, onTalk, onFollow, onStay, onPat, onClose, onPortal };
+    // 광물의 숲 포털 주소. 비어 있으면 포털 버튼을 숨겨요.
+    this.portalUrl = portalUrl || '';
     this.animal = null;
     this.el = document.createElement('div');
     this.el.className = 'dialogue';
@@ -49,6 +51,7 @@ export class Dialogue {
       if (act === 'follow') this.handlers.onFollow(this.animal);
       if (act === 'stay') this.handlers.onStay(this.animal);
       if (act === 'pat') this.handlers.onPat(this.animal);
+      if (act === 'portal') this.handlers.onPortal?.(this.animal);
       if (act === 'bye') this.close();
     });
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -99,6 +102,9 @@ export class Dialogue {
     if (an.sulking) btns.push('<button type="button" data-act="pat" class="pat">우쭈쭈 🤍</button>');
     btns.push('<button type="button" data-act="talk">또 말 걸기</button>');
     if (friend && !an.following && !a.noFollow) btns.push('<button type="button" data-act="follow">같이 다니자</button>');
+    // 광물의 숲 포털: 떠돌이 드워프와 친구가 되거나 말싸움에서 이겼고, 주소가 정해졌을 때만 보여요
+    const portalOpen = a.id === 'dwarf' && (friend || this.save.unlockedMineral) && this.portalUrl;
+    if (portalOpen) btns.push('<button type="button" data-act="portal" class="portal">⛏ 광물의 숲으로 가기</button>');
     if (an.following) btns.push('<button type="button" data-act="stay">여기서 쉬어</button>');
     btns.push('<button type="button" data-act="bye" class="dlg-bye">안녕!</button>');
     this.actionsEl.innerHTML = btns.join('');
