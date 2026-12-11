@@ -906,11 +906,17 @@ function dwarf(a) {
     bubbleY: 2.2,
     followBubbleY: 1.7,
     radius: 0.8,
-    idle(t, talking) {
+    idle(t, talking, level = 0, moving = 0) {
       const k = talking ? 2 : 1;
-      g.position.y = Math.abs(Math.sin(t * 2 * k)) * 0.02;
+      // 걸을 때는 통통 튀는 걸음걸이, 서 있을 때는 가만히 숨쉬기
+      // (그룹 y는 배회 로직이 지형 높이에 맞춰 잡아요. 여기서 덮지 말 것)
+      const bob = moving > 0.05
+        ? Math.abs(Math.sin(t * 7)) * 0.06 * moving
+        : Math.abs(Math.sin(t * 2 * k)) * 0.015;
+      head.position.y = 1.28 + bob;
+      body.position.y = 0.62 + bob * 0.6;
       head.rotation.z = Math.sin(t * (talking ? 3 : 0.8)) * 0.08;
-      lantern.rotation.z = Math.sin(t * 1.4) * 0.25;
+      lantern.rotation.z = Math.sin(t * 1.4) * 0.25 + moving * Math.sin(t * 7) * 0.15;
       lampLight.intensity = 1.1 + Math.sin(t * 3.2) * 0.25;
     },
   };
@@ -1008,6 +1014,10 @@ export class AnimalManager {
       talkLevel: 0,
       following: false,
       moving: 0,
+      // 배회하는 친구(드워프 형제): 집 자리 중심과 목표 지점
+      wander: data.wander
+        ? { center: new THREE.Vector3(spot.x, 0, spot.z), tx: spot.x, tz: spot.z, pause: 1 + Math.random() * 3, moving: false }
+        : null,
       sulking: false,
       restore: { parent: ch.parent, pos: ch.position.clone(), quat: ch.quaternion.clone() },
       groundOffset: 0,
@@ -1074,6 +1084,61 @@ export class AnimalManager {
     if (this.follower === a) this.follower = null;
   }
 
+  // ── 드워프 형제 배회: 두 집 자리 중간 근처를 느릿느릿 서성거려요 ──
+  // 쌍의 중심에서 반경 3m 안, 형제와 3.5m 안을 벗어나지 않아요.
+  // 다른 존·NPC 자리로는 가지 않고, 대화 중이거나 같이 다닐 때는 멈춰요.
+  wanderDwarves(a, dt) {
+    const w = a.wander;
+    const g = a.model.group;
+    const buddy = this.list.find((x) => x.wander && x !== a);
+    const cx = buddy ? (w.center.x + buddy.wander.center.x) / 2 : w.center.x;
+    const cz = buddy ? (w.center.z + buddy.wander.center.z) / 2 : w.center.z;
+    if (w.moving) {
+      const dx = w.tx - g.position.x;
+      const dz = w.tz - g.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.15) {
+        w.moving = false;
+        w.pause = 2 + Math.random() * 4;
+        a.moving = 0;
+        return;
+      }
+      const speed = 0.55; // 느릿느릿
+      const step = Math.min(d, speed * dt);
+      g.position.x += (dx / d) * step;
+      g.position.z += (dz / d) * step;
+      g.position.y = this.world.heightAt(g.position.x, g.position.z);
+      const want = Math.atan2(dx, dz);
+      const diff = Math.atan2(Math.sin(want - g.rotation.y), Math.cos(want - g.rotation.y));
+      g.rotation.y += diff * Math.min(1, dt * 6);
+      a.moving = 1;
+      // 집 자리 충돌체가 따라오게
+      a.homeCollider.x = g.position.x;
+      a.homeCollider.z = g.position.z;
+    } else {
+      w.pause -= dt;
+      a.moving = 0;
+      if (w.pause > 0) return;
+      // 쌍의 중심 근처에서 새 목표를 골라요
+      const ang = Math.random() * Math.PI * 2;
+      const r = 0.8 + Math.random() * 2.2;
+      let nx = cx + Math.cos(ang) * r;
+      let nz = cz + Math.sin(ang) * r;
+      // 형제와 너무 멀어지면 형제 쪽으로 반쯤 당겨요
+      if (buddy) {
+        const bx = buddy.model.group.position.x;
+        const bz = buddy.model.group.position.z;
+        if (Math.hypot(nx - bx, nz - bz) > 3.5) {
+          nx = (nx + bx) / 2;
+          nz = (nz + bz) / 2;
+        }
+      }
+      w.tx = nx;
+      w.tz = nz;
+      w.moving = true;
+    }
+  }
+
   update(dt, player) {
     const playerPos = player.position;
     for (const a of this.list) {
@@ -1129,17 +1194,22 @@ export class AnimalManager {
         ch.position.y = Math.max(this.world.heightAt(ch.position.x, ch.position.z), -0.35) + a.groundOffset + hop;
         a.pos.copy(ch.position);
       } else {
+        // ── 떠돌이 드워프 형제: 바위 근처를 둘이 붙어서 서성거려요 ──
+        // 대화 중에는 가만히 서 있어요.
+        if (a.wander && !a.talking) this.wanderDwarves(a, dt);
         a.pos.copy(a.home);
-        // 가까이 오면 플레이어 쪽을 바라봐요
+        // 가까이 오면 플레이어 쪽을 바라봐요 (걸어가는 중에는 이동 방향을 봐요)
         const dx = playerPos.x - a.pos.x;
         const dz = playerPos.z - a.pos.z;
         const dist = Math.hypot(dx, dz);
         const fc = a.model.facer;
         const parentRot = fc === a.model.group ? 0 : a.model.group.rotation.y;
         if (a.homeRot === undefined) a.homeRot = fc.rotation.y + parentRot;
-        const want = (dist < 9 ? Math.atan2(dx, dz) : a.homeRot) - parentRot;
-        const diff = Math.atan2(Math.sin(want - fc.rotation.y), Math.cos(want - fc.rotation.y));
-        fc.rotation.y += diff * Math.min(1, dt * 3);
+        if (!a.wander?.moving) {
+          const want = (dist < 9 ? Math.atan2(dx, dz) : a.homeRot) - parentRot;
+          const diff = Math.atan2(Math.sin(want - fc.rotation.y), Math.cos(want - fc.rotation.y));
+          fc.rotation.y += diff * Math.min(1, dt * 3);
+        }
       }
 
       a.model.idle(a.phase, a.talking, a.talkLevel, a.moving);

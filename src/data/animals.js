@@ -346,6 +346,8 @@ export const ANIMALS = [
     likes: 'bee',
     word: '광물',
     favorite: '광물!',
+    // 바위 근처를 형제와 붙어서 서성거려요 (animalManager의 배회 로직)
+    wander: true,
     reactions: {
       like: '벌이다! …이걸로 광물 캐는 데 쓸 기름을 짜지. 고마워.',
       other: '이건 내가 원한 게 아니야. …그래도 받아두지.',
@@ -385,6 +387,8 @@ export const ANIMALS = [
     likes: 'cricket',
     word: '망치',
     favorite: '망치!',
+    // 바위 근처를 형제와 붙어서 서성거려요 (animalManager의 배회 로직)
+    wander: true,
     reactions: {
       like: '귀뚜라미라! …이걸로 대장간 불꽃을 돋우지. 고마워.',
       other: '이건 내가 원한 게 아니야. …그래도 받아두지.',
