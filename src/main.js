@@ -28,9 +28,9 @@ import { levelFor, traitsFor, growthKey } from './data/growth.js';
 import { loadSave, writeSave } from './storage.js';
 
 // ── 광물의 숲 포털 주소 ──
-// TODO: 광물의 숲(미네랄 우즈) 게임의 배포 URL이 정해지면 여기에 넣어주세요.
-// 비어 있는 동안에는 대화창에 "광물의 숲으로 가기" 버튼이 나오지 않아요.
-const MINERAL_WOODS_URL = '';
+// 광물의 숲(미네랄 우즈) 게임 배포 주소가 설정되어 있어요.
+// 주소가 비어 있으면 대화창에 "광물의 숲으로 가기" 버튼이 나오지 않아요.
+const MINERAL_WOODS_URL = 'https://chewrispy.github.io/mineralwoods/';
 
 const canvas = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
