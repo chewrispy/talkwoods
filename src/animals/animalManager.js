@@ -798,13 +798,14 @@ function piranhas(a) {
   };
 }
 
-// ── 떠돌이 드워프: 후드 망토·땋은 수염·곡괭이·랜턴의 판타지 드워프 ──
+// ── 드워프 형제 신드리·브로크: 후드 망토·땋은 수염·곡괭이·랜턴의 판타지 드워프 ──
 // (공사장 요소 없음: 안전모·형광 조끼 금지)
+// cloakColor/beardColor로 형제 색을 다르게 할 수 있어요 (없으면 기본색).
 function dwarf(a) {
   const g = new THREE.Group();
-  const cloakMat = std('#5d4a33', { roughness: 0.95 });
+  const cloakMat = std(a.cloakColor || '#5d4a33', { roughness: 0.95 });
   const skinMat = std('#e8b98a');
-  const beardMat = std('#8a6a4a', { roughness: 1 });
+  const beardMat = std(a.beardColor || '#8a6a4a', { roughness: 1 });
   const ironMat = std('#7d838a', { roughness: 0.4, metalness: 0.5 });
   const woodMat = std('#6b4b32', { roughness: 1 });
 

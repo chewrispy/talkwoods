@@ -319,14 +319,14 @@ export const ANIMALS = [
     trait: 'fin',
     traitName: '지느러미 잎',
   },
-  // ── 싸움의 숲 · 떠돌이 드워프 (광물의 숲 입구) ──
-  // 이름은 아직 정해지지 않았어요. 보미가 새 이름을 정할 예정.
+  // ── 싸움의 숲 · 신드리 (광물의 숲 입구) ──
+  // 노르스 대장장이 형제 중 동생. 형 브로크와 함께 다녀요.
   {
     id: 'dwarf',
     secret: { word: '광물', line: '(소곤) 사실… 땅 밑에 반짝이는 게 얼마나 많은지 아무도 몰라.' },
     type: '도발',
     area: 'fight',
-    name: '떠돌이 드워프',
+    name: 'Sindri',
     kind: '지하세계 안내 드워프',
     spot: 'dwarfDen',
     model: 'dwarf',
@@ -356,6 +356,45 @@ export const ANIMALS = [
     desc: '싸움의 숲을 떠도는 드워프. 말싸움에서 이기거나 친해지면 지하세계로 데려가 준다.',
     trait: 'lantern',
     traitName: '랜턴 잎',
+  },
+  // ── 싸움의 숲 · 브로크 (신드리의 형, 대장장이) ──
+  {
+    id: 'brokkr',
+    secret: { word: '불꽃', line: '(소곤) 사실… 대장간의 불꽃이 꺼진 적은 없어. 땅 밑에서도.' },
+    type: '도발',
+    area: 'fight',
+    name: 'Brokkr',
+    kind: '대장장이 드워프',
+    spot: 'dwarfDenB',
+    model: 'dwarf',
+    color: '#7a3b2e',
+    cloakColor: '#4a2e2a',
+    beardColor: '#b8b0a4',
+    lines: [
+      '흥, 말로 싸우자고? 내 망치는 말보다 무겁다고!',
+      '그 주장이야말로 덜 단련된 쇳덩이로군!',
+      '으음… 인정하지. 네 말은 잘 벼려진 검이야.',
+    ],
+    escalate: true,
+    // 말싸움: 3번 연달아 말 걸어 마지막 대사에 도달하면 승리
+    argument: {
+      rounds: 3,
+      winLine: '말싸움에서 이겼어! …좋아, 약속은 약속. 동생 신드리와 함께 지하세계로 데려가 주마.',
+      loseLine: '아직 멀었어. 말은 망치질보다 어려우니까.',
+    },
+    likes: 'cricket',
+    word: '망치',
+    favorite: '망치!',
+    reactions: {
+      like: '귀뚜라미라! …이걸로 대장간 불꽃을 돋우지. 고마워.',
+      other: '이건 내가 원한 게 아니야. …그래도 받아두지.',
+      fav: '망치!!! …너, 단단한 걸 아는 녀석이구나.',
+    },
+    friendLine: '좋아, 이제 친구야. 땅 밑 지하세계로 가고 싶으면 언제든 말해. 나와 신드리가 함께 데려가 줄게.',
+    cheer: ['땅 밑은 우리 형제가 안내하지!', '망치 소리가 들리나?', '불꽃이 춤추는 소리야.'],
+    desc: '싸움의 숲을 떠도는 대장장이 드워프. 신드리의 형. 말싸움에서 이기거나 친해지면 지하세계로 데려가 준다.',
+    trait: 'hammer',
+    traitName: '망치 잎',
   },
 ];
 

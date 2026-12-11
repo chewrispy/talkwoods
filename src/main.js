@@ -387,8 +387,8 @@ function talkTo(a) {
   const base = d.mirror ? mirrorLine(turn.me) : d.lines[a.talkLevel];
   const reply = replyTo(a, base, turn.kind);
   let { heard, extra } = show(a, reply, turn, ['nemo', 'donggeul'].includes(turn.kind) ? null : base);
-  // 떠돌이 드워프 말싸움: 3번째 라운드(마지막 대사)에 도달하면 승리 → 광물의 숲 포털 해제
-  if (d.id === 'dwarf' && d.argument && a.talkLevel >= d.argument.rounds - 1 && !save.unlockedMineral) {
+  // 신드리·브로크 말싸움: 3번째 라운드(마지막 대사)에 도달하면 승리 → 광물의 숲 포털 해제
+  if ((d.id === 'dwarf' || d.id === 'brokkr') && d.argument && a.talkLevel >= d.argument.rounds - 1 && !save.unlockedMineral) {
     save.unlockedMineral = true;
     writeSave(save);
     heard = d.argument.winLine;

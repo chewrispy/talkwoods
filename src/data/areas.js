@@ -119,6 +119,8 @@ export const AREAS = [
       snakeRock: { x: -19, z: -1, r: 2.6 },
       // 떠돌이 드워프가 사는 자리 (광물의 숲 입구)
       dwarfDen: { x: 18, z: 14, r: 2.6 },
+      // 신드리의 형 브로크가 사는 자리 (신드리 옆)
+      dwarfDenB: { x: 21, z: 17, r: 2.6 },
     },
     features: [],
     insects: [

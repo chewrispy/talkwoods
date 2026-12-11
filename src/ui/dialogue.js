@@ -102,8 +102,8 @@ export class Dialogue {
     if (an.sulking) btns.push('<button type="button" data-act="pat" class="pat">우쭈쭈 🤍</button>');
     btns.push('<button type="button" data-act="talk">또 말 걸기</button>');
     if (friend && !an.following && !a.noFollow) btns.push('<button type="button" data-act="follow">같이 다니자</button>');
-    // 광물의 숲 포털: 떠돌이 드워프와 친구가 되거나 말싸움에서 이겼고, 주소가 정해졌을 때만 보여요
-    const portalOpen = a.id === 'dwarf' && (friend || this.save.unlockedMineral) && this.portalUrl;
+    // 광물의 숲 포털: 드워프 형제(신드리·브로크)와 친구가 되거나 말싸움에서 이겼고, 주소가 정해졌을 때만 보여요
+    const portalOpen = (a.id === 'dwarf' || a.id === 'brokkr') && (friend || this.save.unlockedMineral) && this.portalUrl;
     if (portalOpen) btns.push('<button type="button" data-act="portal" class="portal">⛏ 광물의 숲으로 가기</button>');
     if (an.following) btns.push('<button type="button" data-act="stay">여기서 쉬어</button>');
     btns.push('<button type="button" data-act="bye" class="dlg-bye">안녕!</button>');
